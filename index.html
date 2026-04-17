@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>每日打卡</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <!-- 顶部导航栏 -->
+      <header class="header">
+        <div class="header-content">
+          <div class="logo-section">
+            <h1>学习打卡</h1>
+          </div>
+          <nav class="nav-buttons">
+            <button class="nav-btn" id="storeBtn">🛒 商店</button>
+            <button class="nav-btn" id="wheelBtn">🎡 转盘</button>
+            <button class="nav-btn" id="rewardBtn">🏆 奖励</button>
+          </nav>
+          <div class="coins">
+            <span class="coin-icon">⭐</span>
+            <span class="coin-count" id="coinCount">0</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 主要内容区 -->
+      <main class="main-content">
+        <!-- 打卡按钮 -->
+        <div class="checkin-section">
+          <button class="checkin-btn" id="checkinBtn">今日打卡</button>
+          <p class="motivational-text">坚持学习，成就更好的自己！</p>
+        </div>
+
+        <!-- 计时器功能 -->
+        <div class="timer-section">
+          <h3>学习计时器</h3>
+          <p class="timer-description">专注学习，提高效率</p>
+          <a href="timer.html" class="timer-btn">前往计时器页面</a>
+        </div>
+
+        <!-- 学习总时间 -->
+        <div class="total-study-time-section">
+          <h3>学习总时间</h3>
+          <div class="total-study-time-display">
+            <span class="time-label">总时长：</span>
+            <span class="time-value" id="totalStudyTime">00:00:00</span>
+          </div>
+        </div>
+
+        <!-- 自定义学习时长 -->
+        <div class="custom-study-time-section">
+          <h3>自定义学习时长</h3>
+          <p class="custom-time-description">添加自定义学习时间</p>
+          <div class="custom-time-inputs">
+            <input
+              type="number"
+              id="hoursInput"
+              placeholder="小时"
+              min="0"
+              max="23"
+            />
+            <input
+              type="number"
+              id="minutesInput"
+              placeholder="分钟"
+              min="0"
+              max="59"
+            />
+            <input
+              type="number"
+              id="secondsInput"
+              placeholder="秒"
+              min="0"
+              max="59"
+            />
+          </div>
+          <button class="add-time-btn" id="addTimeBtn">添加时间</button>
+        </div>
+
+        <!-- 图片展示区 -->
+        <div class="images-section">
+          <img
+            src="images\20220922161509_12ec4.thumb.1000_0.jpeg"
+            alt="可爱小狗1"
+            class="content-img"
+          />
+          <img
+            src="images\20220922161511_f0566.jpeg"
+            alt="可爱小狗2"
+            class="content-img"
+          />
+          <img
+            src="images\bYSAJv01TLxgL2q.jpeg"
+            alt="可爱小狗3"
+            class="content-img"
+          />
+          <img
+            src="images\z2SqM1O4fxOqQq2.thumb.1000_0.jpeg"
+            alt="可爱小狗4"
+            class="content-img"
+          />
+        </div>
+
+        <!-- 日历视图 -->
+        <div class="calendar-section">
+          <div class="calendar-header">
+            <button class="month-btn" id="prevMonth">‹</button>
+            <h2 id="currentMonth"></h2>
+            <button class="month-btn" id="nextMonth">›</button>
+          </div>
+
+          <div class="calendar-grid" id="calendarGrid">
+            <!-- 日历内容将通过JavaScript生成 -->
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 打卡模态框 -->
+    <div class="modal" id="checkinModal">
+      <div class="modal-content">
+        <span class="close" id="closeModal">&times;</span>
+        <h3>今日打卡</h3>
+        <p>请输入打卡内容：</p>
+        <textarea id="checkinText" placeholder="写下今天的感悟..."></textarea>
+        <button class="submit-btn" id="submitCheckin">确认打卡</button>
+      </div>
+    </div>
+
+    <!-- 打卡详情模态框 -->
+    <div class="modal" id="checkinDetailModal">
+      <div class="modal-content">
+        <span class="close" id="closeDetailModal">&times;</span>
+        <h3 id="detailTitle"></h3>
+        <div class="checkin-content" id="checkinContent"></div>
+      </div>
+    </div>
+
+    <!-- 商店模态框 -->
+    <div class="modal" id="storeModal">
+      <div class="modal-content">
+        <span class="close" id="closeStoreModal">&times;</span>
+        <h3>商店</h3>
+        <div class="store-items" id="storeItems">
+          <!-- 商店商品将通过JavaScript生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 转盘模态框 -->
+    <div class="modal" id="wheelModal">
+      <div class="modal-content">
+        <span class="close" id="closeWheelModal">&times;</span>
+        <h3>幸运转盘</h3>
+        <div class="wheel-section">
+          <div class="wheel-container">
+            <div class="wheel" id="wheel"></div>
+            <div class="wheel-arrow">▼</div>
+          </div>
+          <div class="wheel-controls">
+            <p>每次消耗：10 颗星星</p>
+            <button class="wheel-btn" id="spinWheelBtn">开始转动</button>
+            <div class="wheel-result" id="wheelResult"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 成功提示弹窗 -->
+    <div class="modal" id="successModal">
+      <div class="modal-content success-modal">
+        <div class="success-icon">🎉</div>
+        <h3 id="successTitle">成功</h3>
+        <p id="successMessage"></p>
+        <button class="success-btn" id="successBtn">确定</button>
+      </div>
+    </div>
+
+    <!-- 奖励页面模态框 -->
+    <div class="modal" id="rewardModal">
+      <div class="modal-content">
+        <span class="close" id="closeRewardModal">&times;</span>
+        <h3>我的奖励</h3>
+        <div class="rewards-container" id="rewardsContainer">
+          <!-- 奖励内容将通过JavaScript生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 引入拆分后的JavaScript文件 -->
+    <script src="db.js"></script>
+    <script src="study.js"></script>
+    <script src="calendar.js"></script>
+    <script src="game.js"></script>
+    <script src="ui.js"></script>
+    <script src="utils.js"></script>
+
+    <!-- 页面加载完成后初始化应用 -->
+    <script>
+      document.addEventListener("DOMContentLoaded", window.Utils.initApp);
+    </script>
+  </body>
+</html>

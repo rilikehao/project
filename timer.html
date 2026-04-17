@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>学习计时器</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #ffeb3b;
+        color: #333;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        transition: background-color 1s ease;
+      }
+
+      body.running {
+        background-color: #4caf50;
+      }
+
+      .timer-container {
+        text-align: center;
+        max-width: 500px;
+        padding: 40px;
+        background-color: rgba(255, 255, 255, 0.9);
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      }
+
+      h1 {
+        font-size: 36px;
+        margin-bottom: 40px;
+        color: #333;
+      }
+
+      .timer-display {
+        font-size: 72px;
+        font-weight: bold;
+        margin: 30px 0;
+        color: #333;
+        font-family: "Courier New", monospace;
+        letter-spacing: 3px;
+      }
+
+      .timer-btn {
+        background-color: #ff9800;
+        color: white;
+        border: none;
+        padding: 15px 40px;
+        font-size: 20px;
+        font-weight: bold;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3);
+        margin: 20px;
+      }
+
+      .timer-btn:hover {
+        transform: scale(1.05);
+      }
+
+      .timer-btn.running {
+        background-color: #f44336;
+        box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3);
+      }
+
+      .back-btn {
+        background-color: #607d8b;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        font-size: 16px;
+        font-weight: bold;
+        border-radius: 25px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 30px;
+      }
+
+      .back-btn:hover {
+        background-color: #455a64;
+        transform: scale(1.05);
+      }
+
+      @media (max-width: 600px) {
+        .timer-container {
+          padding: 20px;
+          margin: 20px;
+        }
+
+        h1 {
+          font-size: 28px;
+        }
+
+        .timer-display {
+          font-size: 48px;
+        }
+
+        .timer-btn {
+          padding: 12px 30px;
+          font-size: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="timer-container">
+      <h1>专注学习</h1>
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+      <button class="timer-btn" id="timerBtn">开始学习</button>
+      <button class="back-btn" id="backBtn">返回主页</button>
+    </div>
+
+    <!-- 引入 db.js 以访问 window.DB -->
+    <script src="db.js"></script>
+    <script>
+      // 计时器相关变量
+      let timerInterval = null;
+      let isTimerRunning = false;
+      let sessionTime = 0; // 当前会话时间（秒）
+      let startTime = null; // 开始时间戳
+      let pausedTime = 0; // 暂停时的累积时间
+
+      // DOM元素
+      const timerDisplay = document.getElementById("timerDisplay");
+      const timerBtn = document.getElementById("timerBtn");
+      const backBtn = document.getElementById("backBtn");
+      const body = document.body;
+
+      // 从本地存储加载数据
+      function loadData() {
+        const savedSessionTime = localStorage.getItem("sessionTime");
+        const savedIsRunning = localStorage.getItem("isTimerRunning");
+        const savedStartTime = localStorage.getItem("startTime");
+        const savedPausedTime = localStorage.getItem("pausedTime");
+
+        if (savedSessionTime) {
+          sessionTime = parseInt(savedSessionTime);
+        }
+
+        if (savedPausedTime) {
+          pausedTime = parseInt(savedPausedTime);
+        }
+
+        if (savedIsRunning === "true" && savedStartTime) {
+          isTimerRunning = true;
+          startTime = parseInt(savedStartTime);
+          // 计算从开始到现在的时间差
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          sessionTime = pausedTime + elapsed;
+          startTimer();
+        }
+
+        updateTimerDisplay();
+      }
+
+      // 保存数据到本地存储
+      function saveData() {
+        localStorage.setItem("sessionTime", sessionTime.toString());
+        localStorage.setItem("isTimerRunning", isTimerRunning.toString());
+        localStorage.setItem("startTime", startTime?.toString() || "null");
+        localStorage.setItem("pausedTime", pausedTime.toString());
+      }
+
+      // 时间格式化函数（秒转HH:MM:SS）
+      function formatTime(seconds) {
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const secs = seconds % 60;
+        return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+      }
+
+      // 更新计时器显示
+      function updateTimerDisplay() {
+        timerDisplay.textContent = formatTime(sessionTime);
+      }
+
+      // 开始计时器
+      function startTimer() {
+        if (isTimerRunning) {
+          return;
+        }
+
+        isTimerRunning = true;
+        startTime = Date.now();
+        body.classList.add("running");
+        timerBtn.textContent = "停止学习";
+        timerBtn.classList.add("running");
+
+        // 使用setInterval更新显示
+        timerInterval = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - startTime) / 1000);
+          sessionTime = pausedTime + elapsed;
+          updateTimerDisplay();
+          saveData();
+        }, 1000);
+
+        saveData();
+      }
+
+      // 停止计时器
+      function stopTimer() {
+        if (!isTimerRunning) {
+          return;
+        }
+
+        isTimerRunning = false;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        pausedTime = sessionTime;
+        body.classList.remove("running");
+        timerBtn.textContent = "开始学习";
+        timerBtn.classList.remove("running");
+
+        saveData();
+      }
+
+      // 开始/暂停计时器
+      function toggleTimer() {
+        if (isTimerRunning) {
+          stopTimer();
+        } else {
+          startTimer();
+        }
+      }
+
+      // 添加时间到总学习时间并清零
+      function addTimeToTotalAndReset() {
+        if (sessionTime > 0) {
+          // 同步到 window.DB
+          if (window.DB) {
+            window.DB.totalStudyTime += sessionTime;
+            window.DB.todayStudyTime += sessionTime;
+            window.DB.saveData();
+          } else {
+            // 如果 DB 不可用，保存到 localStorage
+            let totalStudyTime =
+              parseInt(localStorage.getItem("totalStudyTime")) || 0;
+            totalStudyTime += sessionTime;
+            localStorage.setItem("totalStudyTime", totalStudyTime.toString());
+
+            const studyData = JSON.parse(
+              localStorage.getItem("studyData") ||
+                '{"date": "' + new Date().toDateString() + '", "totalTime": 0}',
+            );
+            studyData.totalTime += sessionTime;
+            studyData.date = new Date().toDateString();
+            localStorage.setItem("studyData", JSON.stringify(studyData));
+          }
+
+          // 清零计时器数据
+          sessionTime = 0;
+          isTimerRunning = false;
+          startTime = null;
+          pausedTime = 0;
+
+          // 清除本地存储中的计时器数据
+          localStorage.removeItem("sessionTime");
+          localStorage.removeItem("isTimerRunning");
+          localStorage.removeItem("startTime");
+          localStorage.removeItem("pausedTime");
+
+          // 更新显示
+          updateTimerDisplay();
+        }
+      }
+
+      // 返回主页
+      function goBack() {
+        // 添加时间到总学习时间并清零
+        addTimeToTotalAndReset();
+        // 跳转到主页
+        window.location.href = "index.html";
+      }
+
+      // 添加事件监听器
+      function addEventListeners() {
+        timerBtn.addEventListener("click", toggleTimer);
+        backBtn.addEventListener("click", goBack);
+
+        // 页面卸载前添加时间到总学习时间并清零
+        window.addEventListener("beforeunload", addTimeToTotalAndReset);
+      }
+
+      // 初始化
+      function init() {
+        // 先加载数据，确保 window.DB 中的数据是最新的
+        if (window.DB) {
+          window.DB.loadData()
+            .catch(() => {
+              console.error("加载数据失败，使用默认值");
+            })
+            .finally(() => {
+              loadData();
+              addEventListeners();
+            });
+        } else {
+          loadData();
+          addEventListeners();
+        }
+      }
+
+      // 页面加载完成后初始化
+      document.addEventListener("DOMContentLoaded", init);
+    </script>
+  </body>
+</html>
